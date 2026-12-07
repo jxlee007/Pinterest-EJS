@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { postApi } from '../../services/post.api';
 import { userApi } from '../../services/user.api';
 import { useRouter } from 'next/navigation';
+import { validateImageFile } from '../../utils/uploadValidation';
 
 export default function UploadBox() {
   const [file, setFile] = useState(null);
@@ -33,8 +34,10 @@ export default function UploadBox() {
     const selectedFile = e.target.files[0];
     if (!selectedFile) return;
 
-    if (!selectedFile.type || !selectedFile.type.startsWith('image/')) {
-      alert('Please select a valid image file.');
+    const validationError = validateImageFile(selectedFile);
+    if (validationError) {
+      alert(validationError);
+      e.target.value = '';
       return;
     }
 

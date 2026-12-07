@@ -6,6 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getImageUrl } from '@/utils/imageUrl';
+import { validateImageFile } from '@/utils/uploadValidation';
 
 export default function ProfilePage() {
   return (
@@ -51,8 +53,15 @@ function ProfileContent() {
 
   const handleImageUpload = async (e) => {
     if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const validationError = validateImageFile(file);
+      if (validationError) {
+        alert(validationError);
+        e.target.value = '';
+        return;
+      }
       const imgData = new FormData();
-      imgData.append('profile-image', e.target.files[0]);
+      imgData.append('profile-image', file);
       try {
         await userApi.uploadProfileImage(imgData);
         fetchProfile(); // reload profile to show new image
@@ -108,7 +117,7 @@ function ProfileContent() {
           <div className="w-32 h-32 bg-zinc-200 rounded-full overflow-hidden flex items-center justify-center">
             {profile.profileImage ? (
               <Image
-                src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/images/uploads/${profile.profileImage}`}
+                src={getImageUrl(profile.profileImage)}
                 alt="profile"
                 width={128}
                 height={128}
@@ -134,7 +143,7 @@ function ProfileContent() {
                       {board.posts && board.posts.length > 0 ? (
                           <Image
                             className="h-full w-full object-cover"
-                            src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/images/uploads/${board.posts[0].postImage}`}
+                            src={getImageUrl(board.posts[0].postImage)}
                             alt={board.name}
                             width={208}
                             height={160}
@@ -163,7 +172,7 @@ function ProfileContent() {
       </div>
 
       {showBoardModal && (
-        <div className="fixed inset-0 z-[600] flex items-center justify-center p-0 md:p-4">
+        <div className="fixed inset-0 z-600 flex items-center justify-center p-0 md:p-4">
           {/* Backdrop */}
           <div 
             className="absolute inset-0 bg-black/80 backdrop-blur-md transition-opacity animate-fade-in"
@@ -193,12 +202,12 @@ function ProfileContent() {
                       id="boardname"
                       value={boardName}
                       onChange={(e) => setBoardName(e.target.value)}
-                      className="py-5 px-6 ps-14 block w-full bg-zinc-800 md:bg-zinc-100 border-transparent rounded-[1.5rem] text-lg focus:ring-2 focus:ring-red-500 transition-all outline-none text-white md:text-black placeholder:text-zinc-600"
+                      className="py-5 px-6 ps-14 block w-full bg-zinc-800 md:bg-zinc-100 border-transparent rounded-3xl text-lg focus:ring-2 focus:ring-red-500 transition-all outline-none text-white md:text-black placeholder:text-zinc-600"
                       placeholder="e.g., Summer Vibes 2024"
                       autoFocus
                       required
                     />
-                    <div className="absolute inset-y-0 start-0 flex items-center pointer-events-none ps-6">
+                    <div className="absolute inset-y-0 inset-s-0 flex items-center pointer-events-none ps-6">
                       <i className="ri-layout-grid-line text-zinc-500 text-xl"></i>
                     </div>
                   </div>

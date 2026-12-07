@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { postApi } from '@/services/post.api';
 import { userApi } from '@/services/user.api';
+import { validateImageFile } from '@/utils/uploadValidation';
 
 export default function AddPostPage() {
   const { user, loading } = useAuth();
@@ -40,6 +41,12 @@ export default function AddPostPage() {
   const handleImageChange = (e) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      const validationError = validateImageFile(file);
+      if (validationError) {
+        alert(validationError);
+        e.target.value = '';
+        return;
+      }
       setImage(file);
       const reader = new FileReader();
       reader.onload = (event) => {
@@ -73,14 +80,14 @@ export default function AddPostPage() {
   if (loading || !user) return null;
 
   return (
-    <div className="w-full min-h-[calc(100vh-60px)] bg-slate-500 px-10 py-5 absolute z-0 left-0 top-[72px]">
+    <div className="w-full min-h-[calc(100vh-60px)] bg-slate-500 px-10 py-5 absolute z-0 left-0 top-18">
       <h1 className="text-xl text-white"> Create New Pin</h1>
       <h2 className="text-sm text-white">Working on: My Uploaded Pins</h2>
       <hr className="h-2 mt-3" />
 
       <form id="myForm" onSubmit={handleSubmit} className="p-4 flex justify-center items-center">
         <div className="h-max grid sm:grid-cols-2 grid-rows gap-16 justify-items-center">
-          <div className="px-1 w-[400px] h-full bg-neutral-300 border-2 border-neutral-500 border-dashed rounded-2xl flex flex-col justify-center items-center">
+          <div className="px-1 w-100 h-full bg-neutral-300 border-2 border-neutral-500 border-dashed rounded-2xl flex flex-col justify-center items-center">
             <span className="my-4 flex flex-col items-center">
               <label htmlFor="fileInput" id="uploadIcon" className="cursor-pointer">
                 <img src="/images/arrow-up-circle-fill.svg" alt="Upload icon" className="w-14 h-14 bg-white rounded-full opacity-70" />

@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useRouter, useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getImageUrl } from '@/utils/imageUrl';
 
 export default function ShowBoardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -47,7 +48,7 @@ export default function ShowBoardPage() {
                 <div className="card relative rounded-lg overflow-hidden shadow-md cursor-pointer h-48 bg-zinc-700" >
                     <Image
                       className="w-full h-full object-cover"
-                      src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/images/uploads/${post.postImage}`}
+                      src={getImageUrl(post.postImage)}
                       alt={post.title}
                       width={300}
                       height={200}

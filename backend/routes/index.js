@@ -8,9 +8,36 @@ const moment = require('moment');
 const upload = require('./multer');
 const passport = require('passport');
 const rateLimit = require('express-rate-limit');
-const path = require('path');
-const { v4: uuidv4 } = require('uuid');
 const sharp = require('sharp');
+const cloudinary = require('cloudinary').v2;
+
+const rawFrontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3001').replace(/\/+$/, '');
+const FRONTEND_URL = /^https?:\/\//i.test(rawFrontendUrl) ? rawFrontendUrl : `https://${rawFrontendUrl}`;
+
+if (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
+   cloudinary.config({
+      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+      api_key: process.env.CLOUDINARY_API_KEY,
+      api_secret: process.env.CLOUDINARY_API_SECRET,
+   });
+}
+
+/**
+ * Convert an uploaded image buffer to WebP and stream it to Cloudinary.
+ */
+async function uploadWebpToCloudinary(buffer, folder) {
+   const webpBuffer = await sharp(buffer).webp({ quality: 80 }).toBuffer();
+   return new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+         { folder, format: 'webp', resource_type: 'image' },
+         (error, result) => {
+            if (error) return reject(error);
+            resolve(result.secure_url);
+         }
+      );
+      stream.end(webpBuffer);
+   });
+}
 
 const apiAuthLimiter = rateLimit({
    windowMs: 15 * 60 * 1000,
@@ -36,8 +63,12 @@ const authMeLimiter = rateLimit({
    legacyHeaders: false
 });
 
+router.get('/health', function (req, res) {
+   res.status(200).json({ status: 'ok' });
+});
+
 router.get('/', function (req, res, next) {
-   res.redirect('http://localhost:3001');
+   res.redirect(FRONTEND_URL);
 });
 
 router.get('/sample', function (req, res, next) {
@@ -57,12 +88,12 @@ router.get('/api/posts', async function (req, res, next) {
 
 router.get('/register', function (req, res, next) {
    // Legacy EJS route redirecting to Next.js
-   res.redirect('http://localhost:3001/register');
+   res.redirect(`${FRONTEND_URL}/register`);
 });
 
 router.get('/login', function (req, res) {
    // Legacy EJS route redirecting to Next.js
-   res.redirect('http://localhost:3001/login');
+   res.redirect(`${FRONTEND_URL}/login`);
 });
 
 router.get('/auth/me', authMeLimiter, async function (req, res, next) {
@@ -116,15 +147,10 @@ router.post('/api/fileupload', apiAuthLimiter, isLoggedInApi, upload.single('pro
       if (!req.file) {
          return res.status(400).json({ error: "No file uploaded" });
       }
-      const filename = `${uuidv4()}.webp`;
-      const uploadPath = path.join(__dirname, '../public/images/uploads', filename);
-
-      await sharp(req.file.buffer)
-         .webp({ quality: 80 })
-         .toFile(uploadPath);
+      const imageUrl = await uploadWebpToCloudinary(req.file.buffer, 'pinterest-clone/profiles');
 
       const user = req.user;
-      user.profileImage = filename;
+      user.profileImage = imageUrl;
       await user.save();
       res.json({ user, message: "Profile image updated" });
    } catch (error) {
@@ -241,16 +267,11 @@ router.post('/api/createpost', apiWriteLimiter, isLoggedInApi, upload.single('po
          return res.status(400).json({ error: "No Files were uploaded." });
       }
 
-      const filename = `${uuidv4()}.webp`;
-      const uploadPath = path.join(__dirname, '../public/images/uploads', filename);
-
-      await sharp(req.file.buffer)
-         .webp({ quality: 80 })
-         .toFile(uploadPath);
+      const imageUrl = await uploadWebpToCloudinary(req.file.buffer, 'pinterest-clone/posts');
 
       const user = req.user;
       const post = await postModel.create({
-         postImage: filename,
+         postImage: imageUrl,
          desc: req.body.description,
          title: req.body.title,
          user: user._id,

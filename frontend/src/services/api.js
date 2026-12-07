@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+// Use same-origin relative URLs so requests flow through Next.js/Vercel rewrites()
+// and session cookies stay strictly first-party.
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000',
+  baseURL: '',
   withCredentials: true,
 });
 

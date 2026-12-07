@@ -21,9 +21,20 @@ const cors = require('cors');
 var app = express();
 app.set('trust proxy', 1);
 
-// 1. Updated CORS (Match your Next.js Port!)
+const isProd = process.env.NODE_ENV === 'production';
+const rawFrontendUrl = (process.env.FRONTEND_URL || "http://localhost:3001").replace(/\/+$/, "");
+const frontendUrl = /^https?:\/\//i.test(rawFrontendUrl) ? rawFrontendUrl : `https://${rawFrontendUrl}`;
+
+const allowedOriginPattern = /^https:\/\/.*\.vercel\.app$/;
+
+// 1. Updated CORS (Match Frontend URL + Vercel preview deployments)
 app.use(cors({
-  origin: process.env.FRONTEND_URL || "http://localhost:3001",
+  origin: (origin, callback) => {
+    if (!origin || origin === frontendUrl || allowedOriginPattern.test(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"]
@@ -38,7 +49,7 @@ app.set('views', path.join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 
 app.use(flash()); // flash
-// 3. Fix Session Cookie for Local Development
+// 3. Session Cookie (First-party via Next.js/Vercel rewrites proxy)
 app.use(expressSession({
   resave: false,
   saveUninitialized: false,
@@ -47,8 +58,8 @@ app.use(expressSession({
     mongoUrl: process.env.MONGO_URI || "mongodb://127.0.0.1:27017/pinterest-clone"
   }),
   cookie: {
-    sameSite: "lax", // Allows cookie to be sent across localhost ports
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: "lax",
+    secure: isProd,
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000 // 24 hours
   }

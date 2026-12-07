@@ -15,11 +15,30 @@ const nextConfig = {
         hostname: '127.0.0.1',
         port: '5000',
         pathname: '/images/uploads/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'res.cloudinary.com',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.onrender.com',
+        pathname: '/images/uploads/**',
       }
     ],
   },
   async rewrites() {
-    const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const defaultBackendUrl =
+      process.env.NODE_ENV === 'production'
+        ? 'https://pinterest-ejs-clone.onrender.com'
+        : 'http://localhost:5000';
+    const rawApiUrl = (
+      process.env.BACKEND_URL ||
+      process.env.NEXT_PUBLIC_API_URL ||
+      defaultBackendUrl
+    ).replace(/\/+$/, '');
+    const API_URL = /^https?:\/\//i.test(rawApiUrl) ? rawApiUrl : `https://${rawApiUrl}`;
     return [
       {
         source: '/api/:path*',
@@ -30,8 +49,8 @@ const nextConfig = {
         destination: `${API_URL}/auth/me`, // Proxy to Backend auth
       },
       {
-        source: '/images/:path*',
-        destination: `${API_URL}/images/:path*`, // Proxy to Backend static images
+        source: '/images/uploads/:path*',
+        destination: `${API_URL}/images/uploads/:path*`, // Proxy only legacy uploaded images
       }
     ];
   },

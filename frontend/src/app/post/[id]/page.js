@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { postApi } from '@/services/post.api';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
+import { getImageUrl } from '@/utils/imageUrl';
 
 export default function ShowPostPage() {
   const [post, setPost] = useState(null);
@@ -43,7 +44,7 @@ export default function ShowPostPage() {
       <div className="flex flex-col md:flex-row md:space-x-8">
           <div className="w-full md:w-1/2">
               <Image
-                src={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/images/uploads/${post.postImage}`}
+                src={getImageUrl(post.postImage)}
                 alt="Post Image"
                 className="w-full rounded-lg mb-4 object-cover"
                 width={800}

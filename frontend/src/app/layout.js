@@ -1,6 +1,7 @@
 import { AuthProvider } from '@/context/AuthContext';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import '@/app/globals.css';
 export default function RootLayout({ children }) {
   return (
@@ -17,9 +18,8 @@ export default function RootLayout({ children }) {
       <body className="min-h-screen flex flex-col">
         <AuthProvider>
           <Navbar />
-          <main className="flex-grow">{children}</main>
-          <Footer />
-        </AuthProvider>
+          <main className="grow">{children}</main>        </AuthProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
